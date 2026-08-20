@@ -1,0 +1,44 @@
+# --- secrets: never commit these ---
+firmware/mesh_node/main/wifi_creds.h
+**/.ha_token
+**/.fritzbox_creds
+*.pem
+*.key
+
+# --- your real home config: keep local, ship only the .example files ---
+server/config/csi_geometry.json
+server/config/mesh_baseline.json
+server/config/mesh_breath_baseline.json
+server/config/wifi_devices.json
+
+# --- raw captures / logs: can be large and are tied to your specific home ---
+*.jsonl
+*.pcap
+data/raw/
+data/processed/
+ml/dataset/*.parquet
+ml/dataset/*.csv
+!ml/dataset/synthetic_sample.csv
+
+# --- ESP-IDF build artifacts ---
+firmware/**/build/
+firmware/**/sdkconfig
+firmware/**/managed_components/
+firmware/**/dependencies.lock
+
+# --- python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# --- ML training artifacts ---
+ml/models/*.pkl
+ml/models/*.txt
+ml/models/*.tflite
+!ml/models/.gitkeep
+
+# --- OS/editor ---
+.DS_Store
+*.swp

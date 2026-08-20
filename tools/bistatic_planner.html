@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bistatic Layout Planner — CSI Sensing</title>
+<style>
+:root{
+  --bg:#eef1f5; --panel:#ffffff; --ink:#111820; --muted:#5b6b7a;
+  --grid:#c7d2de; --grid2:#dbe3ec; --edge:#c3ccd6; --accent:#0e9bb5;
+  --tx:#e2820a; --rx:#0e9bb5; --off:#9aa7b2;
+  --zone:#8b5cf6; --zonefill:#8b5cf622;
+  --good:#12a150; --ok:#c9962b; --weak:#d0552a; --none:#b9c2cc;
+  --stone:#7a8794;
+  --shadow:0 1px 3px rgba(20,40,60,.12),0 6px 20px rgba(20,40,60,.08);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0a1119; --panel:#111b25; --ink:#e6eef6; --muted:#8ea3b6;
+  --grid:#1d2c3a; --grid2:#152130; --edge:#26384a; --accent:#22b8cf;
+  --tx:#f5a623; --rx:#22b8cf; --off:#546472;
+  --zone:#a98bff; --zonefill:#a98bff26;
+  --good:#30d158; --ok:#e6b23a; --weak:#f5754a; --none:#33475a;
+  --stone:#8aa0b4;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 28px rgba(0,0,0,.45);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5}
+.wrap{display:grid;grid-template-columns:1fr 340px;gap:16px;padding:16px;min-height:100vh;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+header{grid-column:1/-1;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+.hint{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(--mono)}
+.stage{background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:var(--shadow);padding:10px;overflow:auto}
+#plan{position:relative;border-radius:6px;touch-action:none;background:
+  linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),
+  linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);}
+#links{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.room{position:absolute;border:1.5px solid;border-radius:5px;cursor:grab;display:flex;flex-direction:column;
+  justify-content:flex-start;align-items:flex-start;font-size:11px;padding:3px 5px;user-select:none;overflow:hidden}
+.room.stone{border-width:4px;border-style:double}
+.room b{font-size:11px;opacity:.85}.room small{font-family:var(--mono);opacity:.55;font-size:9px}
+.room .stonetag{font-size:8px;color:var(--stone);font-weight:700;letter-spacing:.04em}
+.furn{position:absolute;border:2px solid var(--zone);background:var(--zonefill);border-radius:7px;cursor:grab;
+  display:flex;align-items:center;justify-content:center;text-align:center;user-select:none;z-index:3;
+  font-size:10px;font-weight:600;color:var(--ink)}
+.furn .cov{position:absolute;top:-9px;right:-9px;width:18px;height:18px;border-radius:50%;font-size:11px;
+  display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid var(--panel);color:#fff}
+.esp{position:absolute;transform:translate(-50%,-50%);cursor:grab;user-select:none;touch-action:none;z-index:10;
+  width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;
+  font-family:var(--mono);box-shadow:0 2px 6px rgba(0,0,0,.4);color:#0a0f14}
+.esp.tx{background:var(--tx);border-radius:5px;border:2px solid #fff8}
+.esp.rx{background:var(--rx);border-radius:50%;border:2px solid #fff8}
+.esp.off{background:var(--off);border-radius:50%;border:2px dashed #fff6;opacity:.7}
+.esp small{position:absolute;top:29px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--ink);
+  font-weight:600;white-space:nowrap;text-shadow:0 1px 2px var(--panel),0 0 3px var(--panel)}
+aside{background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:var(--shadow);padding:14px;
+  position:sticky;top:16px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 32px);overflow:auto}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin-bottom:6px}
+.legend{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.sw{width:13px;height:13px;display:inline-block;margin-right:7px;vertical-align:-2px}
+.sw.tx{background:var(--tx);border-radius:3px}.sw.rx{background:var(--rx);border-radius:50%}
+.sw.zone{background:var(--zonefill);border:2px solid var(--zone);border-radius:3px}
+.sw.lg{height:0;border-top:3px solid var(--good);width:16px;vertical-align:2px}
+.sw.lo{height:0;border-top:3px solid var(--ok);width:16px;vertical-align:2px}
+.sw.stone{border:0;border-left:4px double var(--stone);width:4px;height:14px;vertical-align:-2px}
+.cov-list{display:flex;flex-direction:column;gap:6px}
+.cov-row{display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 9px;border-radius:7px;background:var(--bg)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.dot.good{background:var(--good)}.dot.ok{background:var(--ok)}.dot.weak{background:var(--weak)}.dot.none{background:#e5484d}
+.cov-row .path{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right}
+.controls{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:13px;padding:7px 11px;border-radius:7px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#04121c;font-weight:600}
+button.primary:hover{color:#04121c}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.readout{background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:9px;font-family:var(--mono);font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto}
+.tip{font-size:12px;color:var(--muted);line-height:1.5}
+kbd{font-family:var(--mono);font-size:.85em;background:var(--bg);border:1px solid var(--edge);border-radius:4px;padding:1px 5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bistatic Layout Planner</h1>
+    <span class="sub">Route the TX&#8594;RX line through the still-zone &#8212; don't just put a node in the room.</span>
+    <span class="hint" id="scalehint"></span>
+  </header>
+
+  <div class="stage">
+    <div id="plan"><svg id="links"></svg></div>
+  </div>
+
+  <aside>
+    <div>
+      <div class="lbl">How this works</div>
+      <p class="tip">A still (non-moving) person is only detectable if they sit <b>between</b> a <b>TX</b> (sender) and an <b>RX</b> (receiver). Click a node to cycle <b>RX&#8594;TX&#8594;off</b>. Drag TX and RX to opposite sides of a still-zone &#8212; the line turns <b style="color:var(--good)">green</b> once it crosses the zone. Rooms &amp; furniture: drag to move, <kbd>double-click</kbd> to rotate 90&#176;.</p>
+    </div>
+
+    <div>
+      <div class="lbl">Still-zone coverage</div>
+      <div class="cov-list" id="covlist"></div>
+    </div>
+
+    <div class="controls"><button class="primary" id="auto">Suggest 4 short pairs</button></div>
+
+    <div>
+      <div class="lbl">Legend</div>
+      <div class="legend">
+        <span><span class="sw tx"></span>TX sender &nbsp;&middot;&nbsp; <span class="sw rx"></span>RX receiver</span>
+        <span><span class="sw zone"></span>Still zone (bed, sofa, tub&#8230;)</span>
+        <span><span class="sw lg"></span>short path &#8804;4.5&#8201;m &#8212; good</span>
+        <span><span class="sw lo"></span>long path &#8212; weak</span>
+        <span><span class="sw stone"></span>marked as a solid/RF-opaque wall</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="copy">Copy layout (JSON)</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="readout" id="out">&#8230;</div>
+    <p class="tip">This is an <b>editable template</b> with an invented example apartment &#8212; drag everything to match your own floor plan and node count before exporting. Origin top-left &middot; x&#8594;right &middot; y&#8594;down &middot; metres.</p>
+  </aside>
+</div>
+
+<script>
+"use strict";
+const S=58, W_M=15, H_M=10;
+const GOOD=4.5, OKAY=7.0;   // path-length thresholds (m)
+const plan=document.getElementById("plan");
+const svg=document.getElementById("links");
+plan.style.width=W_M*S+"px"; plan.style.height=H_M*S+"px";
+plan.style.backgroundSize=`${S/2}px ${S/2}px,${S/2}px ${S/2}px,${S}px ${S}px,${S}px ${S}px`;
+svg.setAttribute("viewBox",`0 0 ${W_M*S} ${H_M*S}`);
+document.getElementById("scalehint").textContent=`1 square = 0.5 m &middot; ${W_M}&times;${H_M} m (example)`;
+
+// EXAMPLE apartment — replace with your own layout. "stone" = treat as an
+// RF-opaque wall (solid brick/concrete); non-stone rooms are assumed drywall.
+const rooms=[
+ {id:"office",  name:"Office",   w:4.0,d:4.0,x:0.3, y:0.3, color:"#4cc9f0",stone:true},
+ {id:"living",  name:"Living",   w:4.5,d:4.0,x:4.8, y:0.3, color:"#ff5da2",stone:true},
+ {id:"bedroom", name:"Bedroom",  w:3.0,d:4.0,x:9.8, y:0.3, color:"#c88bff",stone:true},
+ {id:"kids",    name:"Kids",     w:4.0,d:3.5,x:0.3, y:4.8, color:"#4cff88",stone:false},
+ {id:"hallway", name:"Hallway",  w:8.0,d:1.5,x:0.3, y:8.3, color:"#ffd24c",stone:false},
+ {id:"kitchen", name:"Kitchen",  w:3.5,d:4.0,x:9.8, y:4.8, color:"#3ad1c8",stone:false},
+ {id:"bathroom",name:"Bathroom", w:2.5,d:3.5,x:4.8, y:4.8, color:"#ff8a4c",stone:false},
+];
+// Still zones — the places a person actually lies/sits still. Rename/move/add
+// to match your own home; these are what a bed/sofa/tub link should cross.
+const furn=[
+ {id:"sofa",    name:"Sofa",     w:2.2,d:0.9,x:5.2, y:1.5},
+ {id:"bed1",    name:"Bed",      w:2.0,d:2.0,x:10.3,y:1.0},
+ {id:"bed2",    name:"Kids bed", w:1.8,d:0.9,x:0.6, y:5.5},
+ {id:"tub",     name:"Tub",      w:0.8,d:1.6,x:5.0, y:6.6},
+];
+const esps=[
+ {id:"office",  x:1.0, y:1.0, role:"rx"},
+ {id:"living",  x:6.0, y:1.0, role:"rx"},
+ {id:"bedroom", x:10.5,y:3.0, role:"rx"},
+ {id:"kids",    x:1.0, y:6.5, role:"rx"},
+ {id:"hallway", x:4.0, y:9.0, role:"tx"},
+ {id:"kitchen", x:11.0,y:7.5, role:"rx"},
+ {id:"bathroom",x:5.5, y:7.5, role:"rx"},
+ {id:"extra",   x:7.5, y:3.5, role:"tx"},
+];
+const ZNAMES={sofa:"Sofa (living)",bed1:"Bed (bedroom)",bed2:"Kids bed",tub:"Tub (bathroom)"};
+const START=JSON.stringify({rooms,furn,esps});
+
+const snapM=v=>Math.round(v*2)/2;
+const clampR=(v,mx)=>Math.max(-2,Math.min(mx,v));
+const el={},fEl={},eEl={};
+
+function segSeg(ax,ay,bx,by,cx,cy,dx,dy){
+  const d=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);
+  if(Math.abs(d)<1e-9) return false;
+  const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/d;
+  const u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/d;
+  return t>=0&&t<=1&&u>=0&&u<=1;
+}
+function segRect(x1,y1,x2,y2, rx,ry,rw,rh){
+  const inside=(x,y)=>x>=rx&&x<=rx+rw&&y>=ry&&y<=ry+rh;
+  if(inside(x1,y1)||inside(x2,y2)) return true;
+  const E=[[rx,ry,rx+rw,ry],[rx+rw,ry,rx+rw,ry+rh],[rx+rw,ry+rh,rx,ry+rh],[rx,ry+rh,rx,ry]];
+  return E.some(e=>segSeg(x1,y1,x2,y2,e[0],e[1],e[2],e[3]));
+}
+function clipLen(x0,y0,x1,y1, rx,ry,rw,rh){
+  const dx=x1-x0, dy=y1-y0; let t0=0,t1=1;
+  const p=[-dx,dx,-dy,dy], q=[x0-rx, rx+rw-x0, y0-ry, ry+rh-y0];
+  for(let i=0;i<4;i++){
+    if(Math.abs(p[i])<1e-9){ if(q[i]<0) return 0; }
+    else{ const t=q[i]/p[i];
+      if(p[i]<0){ if(t>t1) return 0; if(t>t0) t0=t; }
+      else { if(t<t0) return 0; if(t<t1) t1=t; } }
+  }
+  return Math.hypot(dx,dy)*Math.max(0,t1-t0);
+}
+const STONE_MIN=0.8;   // only count a real >0.8m pass-through as "opaque wall crossed"
+function throughStone(t,r){
+  const inR=(rm,e)=>e.x>=rm.x&&e.x<=rm.x+rm.w&&e.y>=rm.y&&e.y<=rm.y+rm.d;
+  for(const rm of rooms){ if(!rm.stone) continue;
+    if(inR(rm,t)&&inR(rm,r)) continue;
+    if(clipLen(t.x,t.y,r.x,r.y, rm.x,rm.y,rm.w,rm.d) > STONE_MIN) return true;
+  }
+  return false;
+}
+
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+rooms.forEach(r=>{const d=document.createElement("div");d.className="room"+(r.stone?" stone":"");d.dataset.id=r.id;
+  d.style.borderColor=r.stone?"var(--stone)":hexA(r.color,.9);d.style.background=hexA(r.color,.10);
+  d.innerHTML=`<b>${r.name}</b><small class=dim></small>${r.stone?'<span class="stonetag">SOLID</span>':''}`;
+  plan.appendChild(d);el[r.id]=d;
+  drag(d,r,(nx,ny)=>{r.x=clampR(snapM(nx),W_M-r.w);r.y=clampR(snapM(ny),H_M-r.d);layoutRoom(r);draw();});
+  d.addEventListener("dblclick",()=>{[r.w,r.d]=[r.d,r.w];layoutRoom(r);draw();});
+  layoutRoom(r);});
+function layoutRoom(r){const d=el[r.id];d.style.left=r.x*S+"px";d.style.top=r.y*S+"px";
+  d.style.width=r.w*S+"px";d.style.height=r.d*S+"px";d.querySelector(".dim").textContent=`${r.w.toFixed(1)}×${r.d.toFixed(1)}m`;}
+
+furn.forEach(f=>{const d=document.createElement("div");d.className="furn";d.dataset.id=f.id;
+  d.innerHTML=`<span>${f.name}</span><span class="cov">&middot;</span>`;plan.appendChild(d);fEl[f.id]=d;
+  drag(d,f,(nx,ny)=>{f.x=clampR(snapM(nx),W_M-f.w);f.y=clampR(snapM(ny),H_M-f.d);layoutFurn(f);draw();});
+  d.addEventListener("dblclick",e=>{e.stopPropagation();[f.w,f.d]=[f.d,f.w];layoutFurn(f);draw();});
+  layoutFurn(f);});
+function layoutFurn(f){const d=fEl[f.id];d.style.left=f.x*S+"px";d.style.top=f.y*S+"px";
+  d.style.width=f.w*S+"px";d.style.height=f.d*S+"px";}
+
+esps.forEach(e=>{const d=document.createElement("div");plan.appendChild(d);eEl[e.id]=d;
+  let moved=false;
+  drag(d,e,(nx,ny)=>{moved=true;e.x=snapM(nx);e.y=snapM(ny);placeEsp(e);draw();});
+  d.addEventListener("click",()=>{ if(moved){moved=false;return;}
+    e.role=e.role==="rx"?"tx":e.role==="tx"?"off":"rx"; paintEsp(e); draw(); });
+  placeEsp(e); paintEsp(e);});
+function placeEsp(e){const d=eEl[e.id];d.style.left=e.x*S+"px";d.style.top=e.y*S+"px";}
+function paintEsp(e){const d=eEl[e.id];d.className="esp "+e.role;
+  d.innerHTML=`${e.role==="tx"?"TX":e.role==="rx"?"RX":"&mdash;"}<small>${e.id}</small>`;}
+
+function drag(node,model,onMove){
+  node.addEventListener("pointerdown",ev=>{ev.preventDefault();node.setPointerCapture(ev.pointerId);
+    const r=plan.getBoundingClientRect();const ox=(ev.clientX-r.left)/S-model.x,oy=(ev.clientY-r.top)/S-model.y;
+    const mv=e2=>onMove((e2.clientX-r.left)/S-ox,(e2.clientY-r.top)/S-oy);
+    const up=()=>{node.removeEventListener("pointermove",mv);node.removeEventListener("pointerup",up);};
+    node.addEventListener("pointermove",mv);node.addEventListener("pointerup",up);});
+}
+
+function quality(len,stone){
+  if(stone) return {c:"var(--weak)",w:2.5,dash:"2 4",rank:3,tag:"opaque wall"};
+  if(len<=GOOD) return {c:"var(--good)",w:3.5,dash:"",rank:0,tag:"good"};
+  if(len<=OKAY) return {c:"var(--ok)",w:2.5,dash:"",rank:1,tag:"weak"};
+  return {c:"var(--weak)",w:1.5,dash:"5 5",rank:2,tag:"too long"};
+}
+
+function draw(){
+  const txs=esps.filter(e=>e.role==="tx"), rxs=esps.filter(e=>e.role==="rx");
+  const best={}; furn.forEach(f=>best[f.id]=null);
+  let svgg="";
+  for(const t of txs) for(const r of rxs){
+    let crosses=[];
+    for(const f of furn) if(segRect(t.x,t.y,r.x,r.y, f.x,f.y,f.w,f.d)) crosses.push(f.id);
+    if(!crosses.length){
+      svgg+=`<line x1="${t.x*S}" y1="${t.y*S}" x2="${r.x*S}" y2="${r.y*S}" stroke="var(--none)" stroke-width="1" stroke-opacity="0.28" stroke-dasharray="3 6"/>`;
+      continue;
+    }
+    const len=Math.hypot(t.x-r.x,t.y-r.y), stone=throughStone(t,r), q=quality(len,stone);
+    svgg+=`<line x1="${t.x*S}" y1="${t.y*S}" x2="${r.x*S}" y2="${r.y*S}" stroke="${q.c}" stroke-width="${q.w}" stroke-opacity="0.95" ${q.dash?`stroke-dasharray="${q.dash}"`:''}/>`;
+    for(const fid of crosses){
+      const cur=best[fid], cand={path:`${t.id}→${r.id}`,len,q};
+      if(!cur||q.rank<cur.q.rank||(q.rank===cur.q.rank&&len<cur.len)) best[fid]=cand;
+    }
+  }
+  svg.innerHTML=svgg;
+  furn.forEach(f=>{const b=fEl[f.id].querySelector(".cov"); const bb=best[f.id];
+    const col=bb?bb.q.c:"#e5484d"; b.style.background=col;
+    b.textContent=bb?(bb.q.rank===0?"✓":bb.q.rank===1?"~":"!"):"·";});
+  document.getElementById("covlist").innerHTML=furn.map(f=>{
+    const bb=best[f.id];
+    const cls=!bb?"none":bb.q.rank===0?"good":bb.q.rank===1?"ok":"weak";
+    const info=bb?`${bb.path} &middot; ${bb.len.toFixed(1)}m${bb.q.rank>=2?' '+bb.q.tag:''}`:"no path";
+    return `<div class="cov-row"><span class="dot ${cls}"></span>${ZNAMES[f.id]||f.id}<span class="path">${info}</span></div>`;
+  }).join("");
+  renderOut(best);
+}
+function renderOut(best){
+  const out={
+    rooms:rooms.map(r=>({id:r.id,rect:[+r.x.toFixed(2),+r.y.toFixed(2),+r.w.toFixed(2),+r.d.toFixed(2)],stone:!!r.stone})),
+    furniture:furn.map(f=>({id:f.id,rect:[+f.x.toFixed(2),+f.y.toFixed(2),+f.w.toFixed(2),+f.d.toFixed(2)]})),
+    esps:esps.map(e=>({id:e.id,pos:[+e.x.toFixed(2),+e.y.toFixed(2)],role:e.role})),
+    coverage:Object.fromEntries(furn.map(f=>[f.id, best[f.id]?{path:best[f.id].path,len:+best[f.id].len.toFixed(1),q:best[f.id].q.tag}:null])),
+  };
+  renderOut._data=out;
+  const good=furn.filter(f=>best[f.id]&&best[f.id].q.rank===0).length;
+  const tx=esps.filter(e=>e.role==="tx").map(e=>e.id).join(",")||"none";
+  document.getElementById("out").textContent =
+    `TX: ${tx}\nGood (short) path per still-zone: ${good}/${furn.length}`
+    + (good<furn.length?`\n-> still to fix: shorten paths / avoid opaque walls`:`\n✓ all zones cleanly covered`);
+}
+
+document.getElementById("auto").addEventListener("click",()=>{
+  const order=furn.map(f=>f.id); let ei=0;
+  for(const zid of order){
+    if(ei+1>=esps.length) break;
+    const f=furn.find(x=>x.id===zid); const cx=f.x+f.w/2, cy=f.y+f.d/2;
+    let a,b;
+    if(f.d>=f.w){ a=[cx,f.y-0.4]; b=[cx,f.y+f.d+0.4]; } else { a=[f.x-0.4,cy]; b=[f.x+f.w+0.4,cy]; }
+    const t=esps[ei++], r=esps[ei++];
+    t.role="tx"; t.x=+snapM(clampR(a[0],W_M)).toFixed(1); t.y=+snapM(clampR(a[1],H_M)).toFixed(1);
+    r.role="rx"; r.x=+snapM(clampR(b[0],W_M)).toFixed(1); r.y=+snapM(clampR(b[1],H_M)).toFixed(1);
+  }
+  esps.forEach(e=>{placeEsp(e);paintEsp(e);}); draw();
+});
+document.getElementById("copy").addEventListener("click",e=>{
+  navigator.clipboard.writeText(JSON.stringify(renderOut._data,null,1)).then(()=>{
+    const b=e.target,o=b.textContent;b.textContent="Copied ✓";setTimeout(()=>b.textContent=o,1400);});
+});
+document.getElementById("reset").addEventListener("click",()=>{
+  const s=JSON.parse(START);
+  rooms.forEach((r,i)=>Object.assign(r,s.rooms[i]));
+  furn.forEach((f,i)=>Object.assign(f,s.furn[i]));
+  esps.forEach((e,i)=>Object.assign(e,s.esps[i]));
+  rooms.forEach(layoutRoom);furn.forEach(layoutFurn);esps.forEach(e=>{placeEsp(e);paintEsp(e);});draw();
+});
+
+draw();
+</script>
+</body>
+</html>

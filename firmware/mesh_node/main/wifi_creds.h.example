@@ -1,0 +1,9 @@
+/* Copy this file to wifi_creds.h (gitignored) and fill in your own values.
+ * Only used as a fallback if the node's NVS namespace "csi_cfg" isn't
+ * provisioned — the simplest path for a first build is to just fill these in
+ * and skip NVS provisioning entirely. */
+#pragma once
+
+#define WIFI_SSID_FALLBACK "your-wifi-ssid"
+#define WIFI_PASS_FALLBACK "your-wifi-password"
+#define PI_IP_FALLBACK     "192.168.1.100"   /* your server's LAN IP */

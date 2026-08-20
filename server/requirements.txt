@@ -1,0 +1,5 @@
+numpy>=1.24
+# ha_integration/fritz_wlan.py, fritz_sync.py:
+fritzconnection>=1.13
+# ml/ pipeline (see ml/requirements.txt for the full ML-only list):
+requests>=2.31

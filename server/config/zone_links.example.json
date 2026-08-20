@@ -1,0 +1,6 @@
+{
+  "_readme": "Maps each still-zone (bed, sofa, tub) to the mesh link(s) that cross it, e.g. from tools/bistatic_planner.html's 'coverage' export (link keys there are TX->RX by room name; here they use the mesh's mac-suffix<-mac-suffix link keys as logged by ground_truth_logger.py / presence_detect.py). Room-only zones (motion coverage but no still-zone) can list every link whose RX is that room.",
+  "bedroom": ["a1b2<-c3d4"],
+  "living":  ["e5f6<-c3d4", "e5f6<-a7b8"],
+  "kids":    ["1122<-c3d4"]
+}

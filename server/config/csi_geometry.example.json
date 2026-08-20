@@ -1,0 +1,23 @@
+{
+  "_readme": "EXAMPLE geometry for a fictional apartment — copy to csi_geometry.json and replace with your own home's node/AP/device positions. Build this interactively with tools/bistatic_planner.html instead of hand-editing. Units: metres, origin top-left, x -> right, y -> down, z = mount height.",
+  "frame": "editor_meters; origin top-left; x->right; y->down; z=height",
+  "nodes": {
+    "1": {"room": "office",  "pos": [1.0, 1.0, 1.2]},
+    "2": {"room": "living",  "pos": [7.0, 1.0, 1.2]},
+    "3": {"room": "kids",    "pos": [1.0, 6.0, 1.2]},
+    "4": {"room": "hallway", "pos": [4.0, 4.0, 1.2]},
+    "5": {"room": "bedroom", "pos": [10.0, 1.0, 1.2]},
+    "6": {"room": "kitchen", "pos": [10.0, 6.0, 1.2]},
+    "7": {"room": "bathroom","pos": [4.0, 7.0, 1.2]},
+    "8": {"room": "living2", "pos": [7.0, 5.0, 1.2]}
+  },
+  "aps": {
+    "router1": [3.0, 3.0],
+    "router2": [9.0, 4.0]
+  },
+  "devices": [
+    {"name": "Fridge", "entity": "sensor.fridge_power", "type": "confound", "pos": [10.5, 6.5]},
+    {"name": "TV", "entity": "sensor.tv_power", "type": "activity", "reflector": true, "pos": [6.5, 1.5]},
+    {"name": "Microwave", "entity": "sensor.microwave_power", "type": "activity", "inband": true, "pos": [10.5, 5.5]}
+  ]
+}

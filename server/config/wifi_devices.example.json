@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "purpose": "2.4GHz interference/RF-device inventory. HA only exposes WLAN-vs-LAN, not the band, so this gets refreshed from the router directly via fritz_sync.py. See docs/JOURNEY.md for why this matters more than it sounds.",
+    "band_caveat": "band_24ghz is a guess until fritz_sync.py has run once against your real router(s)."
+  },
+  "mesh_nodes": [
+    {"name": "node-office", "mac": "AA:BB:CC:00:00:01", "room": "office"},
+    {"name": "node-living", "mac": "AA:BB:CC:00:00:02", "room": "living"}
+  ],
+  "devices": [
+    {"name": "Smart Speaker", "mac": "AA:BB:CC:11:11:11", "vendor": "example", "room": "living", "category": "smart_speaker", "radio": "wifi", "band_24ghz": "unknown", "interference_suspect": null, "notes": "run fritz_sync.py to find out"},
+    {"name": "Fridge", "mac": "AA:BB:CC:22:22:22", "vendor": "example", "room": "kitchen", "category": "appliance", "radio": "wifi", "band_24ghz": "unknown", "interference_suspect": null, "notes": "large metal reflector too, not just an emitter"},
+    {"name": "Toothbrush", "mac": null, "vendor": "example", "room": "bathroom", "category": "bluetooth", "radio": "ble", "band_24ghz": "2.4GHz(BLE)", "interference_suspect": true, "notes": "invisible to TR-064; only a real 2.4GHz sniffer would see this"}
+  ]
+}

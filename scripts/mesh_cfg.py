@@ -4,7 +4,11 @@ on the same LAN. Lets you re-assign TX/RX roles, retune the beacon rate, and pus
 OTA firmware without re-flashing — the building block for an automated geometry
 sweep (iterate TX sets, measure each back-to-back, keep the best).
 
-  ./mesh_cfg.py ping                      # every node broadcasts its status
+  ./mesh_cfg.py ping [ip]                 # ip -> unicast (reliable); no ip -> broadcast
+                                          #   Many APs (e.g. FritzBox) don't forward a
+                                          #   subnet broadcast to WiFi clients, so prefer
+                                          #   a unicast ip. The server already knows every
+                                          #   node's ip from the source of its CSI stream.
   ./mesh_cfg.py role  <ip> tx|rx|auto     # set role (node reboots)
   ./mesh_cfg.py hz    <ip> 33             # set beacon rate (node reboots)
   ./mesh_cfg.py ota   <ip> http://<server>:8000/mesh_node.bin
@@ -40,8 +44,9 @@ def main():
         print(__doc__); return
     cmd = a[0]
     if cmd == "ping":
-        print("PING -> all nodes:")
-        send("bcast", "PING", wait=2.0)
+        tgt = a[1] if len(a) > 1 else "bcast"
+        print(f"PING -> {tgt}:")
+        send(tgt, "PING", wait=2.0)
     elif cmd == "role" and len(a) == 3:
         send(a[1], f"ROLE {a[2]}")
     elif cmd == "hz" and len(a) == 3:

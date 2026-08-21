@@ -282,11 +282,13 @@ static void ota_task(void *arg)
 static void cmd_task(void *arg)
 {
     int s = socket(AF_INET, SOCK_DGRAM, 0);
+    int bc = 1;
+    setsockopt(s, SOL_SOCKET, SO_BROADCAST, &bc, sizeof(bc));  /* lwip needs this to accept broadcast */
     struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(CMD_PORT) };
     a.sin_addr.s_addr = htonl(INADDR_ANY);
     if (bind(s, (struct sockaddr *)&a, sizeof(a)) < 0) { ESP_LOGE(TAG, "cmd bind failed"); vTaskDelete(NULL); }
 
-    char buf[192], reply[160];
+    char buf[192], reply[256];
     struct sockaddr_in src; socklen_t sl;
     while (1) {
         sl = sizeof(src);
